@@ -76,6 +76,16 @@ end
     @test !issuccess(lu(A; check = false))
 end
 
+@testset "LU with zero pivot over exact types (#1308)" begin
+    # A zero pivot must not divide by zero for exact types such as Rational.
+    # Without pivoting the zero stays on the diagonal and reaches the scaling step.
+    @test lu(SMatrix{3,3}(Rational{Int}[0 1 0; 1 0 0; 0 0 1]), Val(false); check = false) isa StaticArrays.LU
+    @test !issuccess(lu(SMatrix{3,3}(Rational{Int}[0 0 0; 0 1 0; 0 0 1]), Val(false); check = false))
+    # the single-column base case must also handle a zero pivot
+    L, U, p = StaticArrays.__lu(SMatrix{3,1}(Rational{Int}[0; 0; 0]), Val(false))
+    @test iszero(U[1, 1])
+end
+
 @testset "LU method ambiguity" begin
     # Issue #920; just test that methods do not throw an ambiguity error when called
     for A in ((@SMatrix [1.0 2.0; 3.0 4.0]), (@SMatrix [1.0 2.0 3.0; 4.0 5.0 6.0]))

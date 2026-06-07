@@ -149,9 +149,12 @@ function __lu(A::StaticMatrix{M,1}, ::Val{Pivot}) where {M,Pivot}
         U = SMatrix{1,1}(A[kp,1])
         # Scale first column
         Akkinv = inv(A[kp,1])
-        Ls = A[ps,1] * Akkinv
-        if !isfinite(Akkinv)
-            Ls = zeros(typeof(Ls))
+        if iszero(A[kp,1])
+            # singular pivot: the subdiagonal of this column is zero. Skip the
+            # scaling, which for exact types (e.g. Rational) would divide by zero.
+            Ls = zeros(typeof(A[ps,1] * one(Akkinv)))
+        else
+            Ls = A[ps,1] * Akkinv
         end
         L = [SVector{1}(one(eltype(Ls))); Ls]
         p = [SVector{1,Int}(kp); ps]
@@ -179,9 +182,12 @@ function __lu(A::StaticLUMatrix{M,N,T}, ::Val{Pivot}) where {M,N,T,Pivot}
         Ufirst = SMatrix{1,N}(A[kp,:])
         # Scale first column
         Akkinv = inv(A[kp,1])
-        Ls = A[ps,1] * Akkinv
-        if !isfinite(Akkinv)
-            Ls = zeros(typeof(Ls))
+        if iszero(A[kp,1])
+            # singular pivot: the subdiagonal of this column is zero. Skip the
+            # scaling, which for exact types (e.g. Rational) would divide by zero.
+            Ls = zeros(typeof(A[ps,1] * one(Akkinv)))
+        else
+            Ls = A[ps,1] * Akkinv
         end
 
         # Update the rest

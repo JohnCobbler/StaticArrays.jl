@@ -43,4 +43,16 @@ using StaticArrays, Test, LinearAlgebra
     end
 
     @test_throws DimensionMismatch det(@SMatrix [0; 1])
+
+    # det of a singular Rational matrix returns 0 instead of throwing DivideError (#1308)
+    for n in 2:6
+        M = SMatrix{n,n}(Rational{Int}[i == j == 1 ? 0//1 : (i == j ? 1//1 : 0//1) for i in 1:n, j in 1:n])
+        @test det(M) == 0//1
+    end
+    @test det(@SMatrix zeros(Rational{Int}, 5, 5)) == 0//1
+    # non-singular Rational stays exact
+    @test det(SMatrix{3,3}(Rational{Int}[2 0 0; 0 3 0; 0 0 4])) == 24//1
+    # Float singular path is unchanged
+    @test det(@SMatrix zeros(5, 5)) == 0.0
+    @test det(SMatrix{3,3}(Float64[2 0 0; 0 3 0; 0 0 4])) == 24.0
 end
